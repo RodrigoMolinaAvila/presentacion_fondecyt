@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Reunión ampliada Fondecyt 11241304 — 22 septiembre 2025</title>
+    <!-- TailwindCSS Play CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      // Tailwind config: light palette leaning on purples
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              display: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Ubuntu", "Cantarell", "Noto Sans", "sans-serif"],
+            },
+            colors: {
+              brand: {
+                50: "#f5f3ff",
+                100: "#ede9fe",
+                200: "#ddd6fe",
+                300: "#c4b5fd",
+                400: "#a78bfa",
+                500: "#8b5cf6",
+                600: "#7c3aed",
+                700: "#6d28d9",
+                800: "#5b21b6",
+                900: "#4c1d95",
+              },
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- React 18 UMD + Babel for in-browser JSX -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- d3.js v7 -->
+    <script src="https://unpkg.com/d3@7"></script>
+
+    <style>
+      :root {
+        /* Razón áurea */
+        --phi: 1.61803398875;
+        --invphi: 0.61803398875; /* 1/phi */
+      }
+      html, body {
+        height: 100%;
+        background: white;
+      }
+      /* Utilidad para contenedor 16:9 que siempre ocupa la ventana */
+      .stage {
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        position: relative;
+        background: radial-gradient(1200px 800px at 80% 20%, rgba(139,92,246,0.10), transparent),
+                    radial-gradient(900px 600px at 10% 80%, rgba(167,139,250,0.12), transparent),
+                    linear-gradient(180deg, #ffffff, #f5f3ff 60%);
+      }
+      /* Suaviza el escalado de iframes cuando se aplica transform */
+      iframe { transform-origin: top left; }
+
+      /* Indicador sutil de navegación */
+      .hint::after {
+        content: "← / →";
+        position: absolute;
+        right: 1rem;
+        bottom: 0.75rem;
+        font-size: 0.9rem;
+        color: rgba(76,29,149,0.55);
+      }
+    </style>
+  </head>
+  <body class="font-display antialiased text-slate-900">
+    <div id="root" class="stage"></div>
+
+    <script type="text/babel">
+      const { useEffect, useMemo, useRef, useState } = React;
+
+      /** Utilidad d3: gradiente discreto en la barra superior **/
+      function usePurplesScale(n = 11) {
+        return useMemo(() => d3.scaleSequential(d3.interpolatePurples).domain([0, n - 1]), [n]);
+      }
+
+      /** Contenedor de diapositivas con navegación por teclado **/
+      function Deck({ slides }) {
+        const [idx, setIdx] = useState(0);
+        const total = slides.length;
+
+        useEffect(() => {
+          function onKey(e) {
+            if (e.key === 'ArrowRight') setIdx(i => Math.min(i + 1, total - 1));
+            else if (e.key === 'ArrowLeft') setIdx(i => Math.max(i - 1, 0));
+          }
+          window.addEventListener('keydown', onKey);
+          return () => window.removeEventListener('keydown', onKey);
+        }, [total]);
+
+        return (
+          <div className="w-screen h-screen flex items-stretch justify-stretch">
+            {/* Barra superior con proporción áurea y gradiente purples */}
+            <TopRibbon index={idx} total={total} />
+
+            <div className="flex-1 relative">
+              {slides[idx]}
+
+              {/* Progreso */}
+              <div className="absolute left-8 bottom-6 right-8">
+                <div className="w-full h-1.5 bg-brand-100 rounded-full overflow-hidden">
+                  <div className="h-full bg-brand-500 transition-all" style={{ width: `${((idx+1)/total)*100}%` }} />
+                </div>
+              </div>
+
+              {/* Paginación */}
+              <div className="absolute bottom-2 left-8 text-sm text-brand-700/70 select-none">{idx + 1} / {total}</div>
+            </div>
+          </div>
+        );
+      }
+
+      function TopRibbon({ index, total }) {
+        const n = 21;
+        const scale = usePurplesScale(n);
+        const blocks = Array.from({ length: n }, (_, i) => i);
+        return (
+          <div className="absolute top-0 left-0 right-0" style={{ height: `calc(100vh / var(--phi) / 12)` }}>
+            <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 10">
+              {blocks.map(i => (
+                <rect key={i} x={(i * (100 / n))} y={0} width={(100 / n)} height={10} fill={scale(i)} opacity={i <= Math.round((index+1)/total * (n-1)) ? 0.8 : 0.25} />
+              ))}
+            </svg>
+          </div>
+        );
+      }
+
+      /** Diapositiva 1: Título **/
+      function Slide1() {
+        return (
+          <section className="w-full h-full grid place-items-center px-12 hint">
+            <div className="w-full max-w-6xl mx-auto text-center flex flex-col items-center gap-8">
+              <header className="space-y-4">
+                <h1 className="text-5xl md:text-6xl font-semibold tracking-tight text-brand-800">Reunión ampliada Fondecyt 11241304</h1>
+                <p className="text-xl md:text-2xl text-brand-700">22 septiembre 2025</p>
+              </header>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-lg md:text-xl text-slate-700/90">
+                <div className="font-medium">Autor: <span className="text-slate-900">Rodrigo Molina Ávila</span></div>
+                <div className="font-medium">Rol: <span className="text-slate-900">Tesista becario del proyecto</span></div>
+              </div>
+
+              {/* logos en la franja inferior, centrados */}
+              <div className="absolute bottom-[calc(4vh)] left-1/2 -translate-x-1/2">
+                <div className="flex items-center justify-center gap-12 opacity-95">
+                  <img src="https://raw.githubusercontent.com/RodrigoMolinaAvila/web_resources/refs/heads/main/webresources/idia.png" alt="IDIA" className="h-16 object-contain"/>
+                  <img src="https://raw.githubusercontent.com/RodrigoMolinaAvila/web_resources/0c17e21552546392fe4110d1a246373fac6f074c/webresources/fond.svg" alt="Fondecyt" className="h-16 object-contain"/>
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      /** Diapositiva 2: Investigación (iframe 80% en modal) **/
+      function Slide2() {
+        const [open, setOpen] = useState(false);
+        return (
+          <section className="w-full h-full flex flex-col items-center justify-center px-8 pt-[8vh]">
+            <h2 className="text-4xl md:text-5xl font-semibold text-brand-800 mb-8">Investigación</h2>
+            <div className="w-[min(90vw,1200px)]" style={{ height: `calc(100vh * var(--invphi))` }}>
+              <div className="border border-brand-200 rounded-2xl shadow-xl bg-white/80 backdrop-blur p-6 h-full grid place-items-center">
+                <button onClick={() => setOpen(true)} className="px-5 py-3 rounded-xl bg-brand-600 text-white hover:bg-brand-700 transition text-lg">Abrir vista embebida</button>
+                <p className="text-sm text-slate-600 mt-4">Aparecerá una ventana superpuesta con la página a un zoom del 80%.</p>
+              </div>
+            </div>
+
+            {open && (
+              <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 grid place-items-center p-6" onClick={() => setOpen(false)}>
+                <div className="bg-white rounded-2xl shadow-2xl overflow-hidden relative" style={{ width: "90vw", height: "80vh" }} onClick={(e) => e.stopPropagation()}>
+                  <div className="absolute top-3 right-3">
+                    <button onClick={() => setOpen(false)} className="px-3 py-1.5 rounded-lg bg-brand-600 text-white text-sm">Cerrar</button>
+                  </div>
+                  <div className="w-full h-full overflow-auto">
+                    <iframe
+                      title="Investigación — presentación externa"
+                      src="https://rodrigomolinaavila.github.io/presentacion/"
+                      style={{ width: '125%', height: '125%', transform: 'scale(0.8)' }}
+                      frameBorder="0"
+                      allowFullScreen
+                    ></iframe>
+                  </div>
+                </div>
+              </div>
+            )}
+          </section>
+        );
+      }
+
+      /** Diapositiva 3: Objetivos (bloque inferior) **/
+      function Slide3() {
+        return (
+          <section className="w-full h-full flex flex-col items-stretch">
+            <div className="flex-1 grid place-items-center px-10 pt-[10vh]">
+              <h2 className="text-4xl md:text-5xl font-semibold text-brand-800">Objetivos de la investigación</h2>
+            </div>
+            <div className="px-[8vw] pb-[6vh]">
+              <div className="mx-auto max-w-6xl border border-brand-200 rounded-2xl shadow-xl bg-white/80 p-8" style={{ minHeight: `calc(100vh * (1 - var(--invphi)) + 22vh)` }}>
+                <h3 className="text-2xl font-semibold text-brand-700 mb-4">Objetivo General</h3>
+                <p className="text-lg leading-relaxed text-slate-800 mb-6">
+                  Comprender cómo el posicionamiento interseccional de clase social y género incide en la configuración temática de la producción científica de los/as becarios/as doctorales chilenos/as de disciplinas STEM y Ciencias Sociales, a partir de representaciones estructuradas mediante grafos de conocimiento.
+                </p>
+                <h3 className="text-2xl font-semibold text-brand-700 mb-3">Objetivos Específicos</h3>
+                <div className="grid md:grid-cols-2 gap-6 text-lg leading-relaxed text-slate-800">
+                  <ul className="list-disc pl-6 space-y-2">
+                    <li>Identificar las entidades, atributos y relaciones relevantes que caracterizan las trayectorias académicas de los/as becarios/as, considerando variables sociodemográficas, institucionales y de producción científica.</li>
+                    <li>Conocer las formas de asociación entre atributos sociales (clase social, género) y áreas temáticas de investigación, diferenciando las configuraciones disciplinares entre STEM y Ciencias Sociales.</li>
+                  </ul>
+                  <ul className="list-disc pl-6 space-y-2">
+                    <li>Explorar las estructuras generadas por los grafos de conocimiento, focalizando en patrones de movilidad, segmentación temática, jerarquización institucional y desigualdad epistémica interseccional.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      /** Diapositiva 4: Power BI **/
+      function Slide4() {
+        return (
+          <section className="w-full h-full flex flex-col items-center justify-start pt-[8vh] px-6">
+            <h2 className="text-4xl md:text-5xl font-semibold text-brand-800 mb-6 text-center">Análisis descriptivo de los datos</h2>
+            <div className="flex-1 grid place-items-center w-full">
+              <div className="rounded-2xl border border-brand-200 bg-white/90 shadow-xl p-4">
+                <div className="w-[800px] h-[636px] overflow-hidden">
+                  <iframe title="Fondecyt - EDA" width="800" height="636" src="https://app.powerbi.com/view?r=eyJrIjoiNzZkZDBjNWUtMWEwNy00OWE0LTk4ZTYtNzgxYTcxMGFmZTJlIiwidCI6IjZmZDQ4ZjQxLWFmODEtNDVhNS05YzFlLWUzOTkwYmMyN2U3YyIsImMiOjR9&pageName=2ded561a6ed1d2783268" frameborder="0" allowFullScreen="true"></iframe>
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      /** Diapositiva 5: Redes **/
+      function Slide5() {
+        return (
+          <section className="w-full h-full flex flex-col items-stretch px-8 pt-[6vh] pb-[4vh]">
+            <h2 className="text-4xl md:text-5xl font-semibold text-brand-800 text-center mb-4">Redes</h2>
+            <div className="flex-1 grid place-items-center">
+              <img
+                src="https://raw.githubusercontent.com/RodrigoMolinaAvila/web_resources/refs/heads/main/webresources/redidia.png"
+                alt="Red IDIA"
+                className="max-h-[50vh] w-auto object-contain rounded-xl shadow-lg border border-brand-200 bg-white"
+              />
+            </div>
+            <div className="grid place-items-center">
+              <a href="https://apps.dcc.uchile.cl/pregrado/titulacion/introduccion/temas/628/" target="_blank" rel="noopener noreferrer" className="text-brand-700 hover:text-brand-900 underline text-lg">https://apps.dcc.uchile.cl/pregrado/titulacion/introduccion/temas/628/</a>
+            </div>
+            <div className="mt-4 mx-auto max-w-6xl w-full">
+              <div className="grid md:grid-cols-2 gap-6 text-lg">
+                <ul className="list-disc pl-6 bg-white/80 rounded-xl border border-brand-200 p-6 shadow">
+                  <li>Hosting y enlace oficial uchile.</li>
+                  <li>Plataforma para hacer consultas y visualizaciones de resultados de procesamiento de datos.</li>
+                </ul>
+                <ul className="list-disc pl-6 bg-white/80 rounded-xl border border-brand-200 p-6 shadow">
+                  <li>Desarrollo de backend y frontend.</li>
+                  <li>Espacio de publicación de noticias e información.</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      /** Diapositiva 6: Gracias **/
+      function Slide6() {
+        return (
+          <section className="w-full h-full grid place-items-center">
+            <div className="text-center space-y-8">
+              <h2 className="text-6xl font-semibold text-brand-800">¡Gracias!</h2>
+              <div className="flex items-center justify-center gap-16">
+                <img src="https://raw.githubusercontent.com/RodrigoMolinaAvila/web_resources/refs/heads/main/webresources/idia.png" alt="IDIA" className="h-24 object-contain"/>
+                <img src="https://raw.githubusercontent.com/RodrigoMolinaAvila/web_resources/0c17e21552546392fe4110d1a246373fac6f074c/webresources/fond.svg" alt="Fondecyt" className="h-24 object-contain"/>
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      function App() {
+        const slides = [<Slide1 key={1}/>, <Slide2 key={2}/>, <Slide3 key={3}/>, <Slide4 key={4}/>, <Slide5 key={5}/>, <Slide6 key={6}/>];
+
+        // Asegura foco para teclas en iOS/desktop
+        const rootRef = useRef(null);
+        useEffect(() => { rootRef.current?.focus(); }, []);
+
+        return (
+          <main ref={rootRef} tabIndex={-1} className="w-full h-full outline-none">
+            <Deck slides={slides} />
+          </main>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
